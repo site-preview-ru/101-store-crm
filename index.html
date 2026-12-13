@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>101 STORE CRM</title>
+<link rel="preload" href="fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo">101 STORE</span>
+        <span class="logo-sub">CRM</span>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab" data-tab="orders">Заказы</button>
+        <button class="tab" data-tab="stock">Склад и закуп</button>
+        <button class="tab" data-tab="templates">Шаблоны</button>
+      </nav>
+      <div class="top-actions">
+        <button class="btn cloud-pill" id="btnCloud" title="Облачная синхронизация">
+          <span class="cloud-dot" id="cloudDot"></span>
+          <span id="cloudLabel">Локально</span>
+        </button>
+        <button class="btn btn-primary" id="btnImport">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Импорт
+        </button>
+        <button class="btn" id="btnExport">Экспорт JSON</button>
+        <button class="btn" id="btnImportJson">Импорт JSON</button>
+        <input type="file" id="fileJson" accept="application/json,.json" hidden>
+        <div class="menu-wrap">
+          <button class="btn btn-icon" id="btnMore" aria-label="Ещё" title="Дополнительно">⋯</button>
+          <div class="menu" id="menuMore" hidden>
+            <button class="menu-item danger" id="btnClearAll">Удалить все заказы</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="view" id="view-orders">
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Поиск по нику" autocomplete="off">
+        </div>
+        <div class="seg" id="statusFilter"></div>
+        <div class="seg" id="typeFilter"></div>
+        <div class="toolbar-right">
+          <div class="seg" id="viewToggle">
+            <button data-view="table">Таблица</button>
+            <button data-view="kanban">Канбан</button>
+          </div>
+          <button class="btn" id="btnAddOrder">+ Заказ</button>
+        </div>
+      </div>
+      <div class="bulkbar" id="bulkbar" hidden></div>
+      <div id="ordersBody"></div>
+    </section>
+
+    <section class="view" id="view-stock" hidden></section>
+    <section class="view" id="view-templates" hidden></section>
+  </main>
+
+  <div class="modal" id="modalImport" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="importTitle">Импорт заказов с Playerok</h3>
+          <p class="modal-sub">Страница продаж: Ctrl+A, Ctrl+C, затем Ctrl+V в поле ниже</p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Закрыть">×</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="importText" class="paste-zone" spellcheck="false" placeholder="Вставь сюда (Ctrl+V)&#10;&#10;Поддерживаются три формата:&#10;• копия страницы продаж Playerok (HTML из буфера обмена)&#10;• markdown-ссылки [текст](https://playerok.com/deal/...)&#10;• быстрая строка: buyer1 549 ключ  или  buyer2 1100 акк"></textarea>
+        <div class="import-row">
+          <button class="btn" id="btnParse">Разобрать</button>
+          <span class="muted small" id="importFormat"></span>
+        </div>
+        <div id="importPreview"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close>Отмена</button>
+        <button class="btn btn-primary" id="btnApplyImport" disabled>Применить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalReply" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="replyTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="replyTitle">Ответ покупателю</h3>
+          <p class="modal-sub" id="replySub"></p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Закрыть">×</button>
+      </div>
+      <div class="modal-body reply-grid">
+        <div class="tpl-list" id="replyTplList"></div>
+        <div class="reply-main">
+          <div class="warn" id="replyWarn" hidden>У заказа не указан ключ. В ссылке подставлено #КЛЮЧ, впиши код в таблице.</div>
+          <textarea id="replyText" class="reply-text" spellcheck="false"></textarea>
+          <div class="reply-actions">
+            <a class="btn" id="replyDeal" target="_blank" rel="noopener noreferrer">Сделка ↗</a>
+            <button class="btn btn-primary" id="btnCopyReply">Копировать</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-gate" id="authGate" hidden>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="logo">101 STORE</span>
+      <span class="logo-sub">CRM</span>
+    </div>
+    <p class="auth-sub">Вход в общую панель</p>
+    <form id="authForm" class="auth-form" autocomplete="on">
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" required autocomplete="username" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="authPass">Пароль</label>
+        <input id="authPass" type="password" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div class="auth-error" id="authError" hidden></div>
+      <button type="submit" class="btn btn-primary auth-submit" id="btnLogin">Войти</button>
+    </form>
+    <button type="button" class="btn btn-ghost auth-setup-btn" id="btnAuthSetup">Настройки подключения / локальный режим</button>
+  </div>
+</div>
+
+<div class="modal" id="modalCloud" hidden>
+  <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="cloudTitle">Облачная синхронизация (Firebase)</h3>
+        <p class="modal-sub">Общая база с партнёром в реальном времени, бесплатно и без пауз</p>
+      </div>
+      <button class="icon-btn" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="cloud-active-box" id="cloudActiveBox" hidden>
+        <div class="cloud-active-meta">
+          <div class="cloud-active-row">
+            <span class="cloud-dot is-online"></span>
+            <strong id="cloudActiveUser"></strong>
+            <span class="muted small" id="cloudActiveProj"></span>
+          </div>
+          <div class="muted small">Изменения по заказам, складу и шаблонам сразу синхронизируются с партнёром.</div>
+        </div>
+        <div class="cloud-actions-row">
+          <button type="button" class="btn btn-sm btn-primary" id="btnCopyInvite">Ссылка для партнёра</button>
+          <button type="button" class="btn btn-sm" id="btnPushLocal">Выгрузить текущие заказы в облако</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnLogout">Выйти из аккаунта</button>
+        </div>
+      </div>
+
+      <div class="cloud-steps">
+        <div class="cloud-steps-head">
+          <span>Настройка за 2 минуты (тариф Spark, карта не нужна)</span>
+          <button type="button" class="btn btn-sm" id="btnCopyRules">Скопировать Firestore Rules</button>
+        </div>
+        <ol class="cloud-ol">
+          <li>Открой <code>console.firebase.google.com</code> и создай проект (Create project).</li>
+          <li>В <strong>Authentication → Sign-in method</strong> включи <code>Email/Password</code>. Во вкладке <strong>Users</strong> создай 2 аккаунта (себе и партнёру). В <strong>Settings → User actions</strong> сними галочку <code>Enable create (sign-up)</code>, чтобы чужие не могли зарегистрироваться.</li>
+          <li>В <strong>Firestore Database</strong> нажми Create database, затем во вкладке <strong>Rules</strong> вставь скопированные правила и нажми Publish.</li>
+          <li>В <strong>Project settings → Your apps → Web (&lt;/&gt;)</strong> скопируй блок <code>firebaseConfig</code> и вставь ниже.</li>
+        </ol>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label for="cloudConfigInput">Конфиг Firebase (JS-блок целиком или JSON)</label>
+        <textarea id="cloudConfigInput" class="paste-zone cloud-ta" spellcheck="false" placeholder='const firebaseConfig = {&#10;  apiKey: "AIza...",&#10;  authDomain: "your-project.firebaseapp.com",&#10;  projectId: "your-project",&#10;  appId: "1:123456:web:abcdef"&#10;};'></textarea>
+      </div>
+      <div class="cloud-msg" id="cloudMsg" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-danger" id="btnDisconnectCloud" hidden style="margin-right:auto">Отключить облако</button>
+      <button type="button" class="btn" data-close>Закрыть</button>
+      <button type="button" class="btn btn-primary" id="btnSaveCloud">Сохранить и подключить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
